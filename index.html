@@ -126,6 +126,23 @@ body.ada-mini{padding-bottom:76px}
 #link,#cari{border:3px solid var(--ink);font:500 16px 'Space Grotesk',system-ui,sans-serif;padding:8px}
 #cari{width:100%;margin-bottom:8px}
 #keyt{display:inline-block;margin-top:6px;color:var(--ink);font-weight:700}
+
+/* Efek scroll dan parallax */
+html{scroll-behavior:smooth}
+.efek-masuk{opacity:0;transform:translateY(26px) scale(.985);transition:opacity .65s ease,transform .65s cubic-bezier(.2,.7,.2,1);will-change:opacity,transform}
+.efek-masuk.tampil{opacity:1;transform:translateY(0) scale(1)}
+.efek-parallax{will-change:transform}
+.atas img{transition:transform .18s ease-out}
+.box{transition:box-shadow .25s ease,transform .25s ease}
+@media(hover:hover) and (pointer:fine){
+  .box:hover{transform:translateY(-3px);box-shadow:6px 7px 0 var(--ink)}
+}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  .efek-masuk{opacity:1;transform:none;transition:none}
+  .efek-parallax,.atas img{transform:none!important;will-change:auto}
+}
+
 </style>
 <main id="app"></main>
 <script>
@@ -1337,4 +1354,52 @@ $('tambahlagu').addEventListener('submit',e=>{
 });
 gambarLagu();
 beranda();
+
+/* Animasi saat scroll: reveal + parallax ringan */
+(function(){
+  const reduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const targets=[...document.querySelectorAll(
+    '#app .atas, #app .panduan, #app .box, #app .judulbag, #app .grid, #app .lencana, #app .tips, #lagu'
+  )];
+
+  targets.forEach((el,i)=>{
+    el.classList.add('efek-masuk');
+    el.style.transitionDelay=(Math.min(i%4,3)*70)+'ms';
+  });
+
+  if('IntersectionObserver' in window){
+    const observer=new IntersectionObserver(entries=>{
+      entries.forEach(entry=>{
+        if(entry.isIntersecting){
+          entry.target.classList.add('tampil');
+          observer.unobserve(entry.target);
+        }
+      });
+    },{threshold:.08,rootMargin:'0px 0px -35px 0px'});
+    targets.forEach(el=>observer.observe(el));
+  }else{
+    targets.forEach(el=>el.classList.add('tampil'));
+  }
+
+  if(reduceMotion)return;
+
+  let ticking=false;
+  const heroImage=document.querySelector('#app .atas img');
+  function updateParallax(){
+    const y=window.scrollY||0;
+    if(heroImage){
+      heroImage.style.transform='translate3d(0,'+(Math.min(y,260)*-.10)+'px,0) rotate('+(Math.sin(y/180)*2)+'deg)';
+    }
+    document.body.style.backgroundPosition='0 '+(y*.12)+'px';
+    ticking=false;
+  }
+  window.addEventListener('scroll',()=>{
+    if(!ticking){
+      window.requestAnimationFrame(updateParallax);
+      ticking=true;
+    }
+  },{passive:true});
+  updateParallax();
+})();
+
 </script>
